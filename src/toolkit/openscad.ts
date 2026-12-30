@@ -9,16 +9,9 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { pluginFile } from "@earendil-works/chord/plugins";
 import { DATA_DIR } from "../paths.ts";
+import { PLATFORM, wasmPath } from "../platform.ts";
 
-const SYSTEM_FONTS = [
-	"/System/Library/Fonts",
-	"/Library/Fonts",
-	path.join(homedir(), "Library", "Fonts"),
-	"/usr/share/fonts",
-	"/usr/local/share/fonts",
-	path.join(homedir(), ".local", "share", "fonts"),
-	"C:\\Windows\\Fonts",
-];
+const SYSTEM_FONTS = PLATFORM.fonts;
 /** Where OpenSCAD's own app looks for libraries (`include <BOSL2/std.scad>`). */
 const LIBRARIES = [
 	path.join(homedir(), "Documents", "OpenSCAD", "libraries"),
@@ -37,10 +30,10 @@ function fontConfigs(): Promise<{ bundled: string; system: string }> {
 		await mkdir(cache, { recursive: true });
 		const write = async (name: string, dirs: string[]) => {
 			const file = path.join(dir, name);
-			const lines = dirs.map((d) => `  <dir>${xmlText(d)}</dir>`).join("\n");
+			const lines = dirs.map((d) => `  <dir>${xmlText(wasmPath(d))}</dir>`).join("\n");
 			await writeFile(
 				file,
-				`<?xml version="1.0"?>\n<fontconfig>\n${lines}\n  <cachedir>${xmlText(cache)}</cachedir>\n</fontconfig>\n`,
+				`<?xml version="1.0"?>\n<fontconfig>\n${lines}\n  <cachedir>${xmlText(wasmPath(cache))}</cachedir>\n</fontconfig>\n`,
 			);
 			return file;
 		};
@@ -93,7 +86,7 @@ export async function runOpenscad(
 		execFile(
 			process.execPath,
 			[pluginFile("vendor/openscad/run.cjs"), ...args],
-			{ cwd, env, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 },
+			{ cwd, env, timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, windowsHide: true },
 			(error, stdout, stderr) => {
 				const timedOut = error && "killed" in error && error.killed && !error.code;
 				if (timedOut) {

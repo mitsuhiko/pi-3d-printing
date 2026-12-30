@@ -5,8 +5,15 @@
 
 import { Button, Text } from "@earendil-works/elanor-react";
 import { ErrorLine, type ThingViewProps, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useEffect, useState } from "react";
-import type { FoundPrinter, PrinterProfile, ProjectPrinter, WorkshopKind } from "./contract.ts";
+import {
+	CameraShown,
+	type FoundPrinter,
+	type PrinterProfile,
+	type ProjectPrinter,
+	type WorkshopKind,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./printing.module.css";
 
@@ -47,6 +54,8 @@ function PrinterCard({ held, printer }: { readonly held: Held; readonly printer:
 	const [editing, setEditing] = useState(false);
 	const refresh = useAction(held);
 	const lightAction = useAction(held);
+	const [cameraShown, setCameraShown] = usePreference(CameraShown);
+	const cameraAction = useAction(held);
 	const read = held.can.read;
 	const { status } = printer;
 	const link = status.link === "online" ? t("online") : status.link === "connecting" ? t("connecting") : t("offline");
@@ -102,6 +111,16 @@ function PrinterCard({ held, printer }: { readonly held: Held; readonly printer:
 							{`${t("light")}: ${status.light ? t("on") : t("off")}`}
 						</Button>
 					) : null}
+					{printer.owned && status.camera && read !== undefined && status.link === "online" ? (
+						<Button
+							density="compact"
+							hierarchy={cameraShown ? "primary" : "secondary"}
+							pending={cameraAction.pending}
+							onClick={() => void cameraAction.run((ctx) => setCameraShown(!cameraShown, ctx))}
+						>
+							{`${t("camera")}: ${cameraShown ? t("on") : t("off")}`}
+						</Button>
+					) : null}
 					{held.can.edit !== undefined ? (
 						<Button density="compact" hierarchy="tertiary" onClick={() => setEditing(!editing)}>
 							{t("change")}
@@ -134,7 +153,9 @@ function PrinterCard({ held, printer }: { readonly held: Held; readonly printer:
 					</div>
 				</div>
 			) : null}
-			{printer.owned && status.camera && read !== undefined ? <CameraView held={held} printer={printer.id} /> : null}
+			{printer.owned && status.camera && cameraShown && read !== undefined ? (
+				<CameraView held={held} printer={printer.id} />
+			) : null}
 			{status.trays.length > 0 ? (
 				<div>
 					<h4>{t("filaments")}</h4>
@@ -163,7 +184,7 @@ function PrinterCard({ held, printer }: { readonly held: Held; readonly printer:
 					))}
 				</ul>
 			) : null}
-			<ErrorLine text={refresh.error ?? lightAction.error} />
+			<ErrorLine text={refresh.error ?? lightAction.error ?? cameraAction.error} />
 		</section>
 	);
 }

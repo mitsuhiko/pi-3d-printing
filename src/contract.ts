@@ -47,6 +47,13 @@ export const PreviewAbove = printingPlugin.preference<boolean>("preview-above", 
 	default: false,
 });
 
+// A reader's choice to watch the printers' cameras: off, a view fetches no pictures.
+export const CameraShown = printingPlugin.preference<boolean>("camera-shown", {
+	version: 1,
+	schema: bool(),
+	default: true,
+});
+
 // ---------------------------------------------------------------- the printer
 
 /** A filament slot of the printer: where it is, what is loaded, how much is left. */

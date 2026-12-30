@@ -5,9 +5,9 @@ parametric OpenSCAD models with a live 3D view and sliders, slice them with Bamb
 printers, and see the live status of the printers this Pi owns.
 
 > [!WARNING]
-> This plugin is macOS only for now and mostly untested. It expects Bambu Studio in `/Applications` and reads its
-> settings from `~/Library/Application Support/BambuStudio`. It has been used with one H3C; slicing for other
-> Bambu Lab printers was tried from the command line only.
+> This plugin is mostly untested. It runs on macOS and Windows (Linux is a guess, see [What it needs](#what-it-needs)).
+> It has been used with an H3C on macOS and an A1 on Windows; slicing for other Bambu Lab printers was tried from the
+> command line only.
 
 ![A board game kit in the 3D Printing plugin: the chat beside the model's six petals and 24 marbles on one plate, with its parameters](docs/screenshots/plates.png)
 
@@ -30,8 +30,8 @@ printers, and see the live status of the printers this Pi owns.
     person presses Print.
 - **3D Printers** (`mitsuhiko.printing.workshop`): put one in a project. It holds the project's printers, each bound
   to a Bambu Studio printer profile (any Bambu Lab model and nozzle: A1 mini, P1S, X1C, H2D, H3C, …):
-  - **Printers this Pi owns**, with their live status: the job, progress, temperatures, the camera, and the loaded
-    filaments. They belong to the Pi: each project picks from them (or from the printers answering on the network),
+  - **Printers this Pi owns**, with their live status: the job, progress, temperatures, the camera (each person
+    switches all the printers' cameras on or off for themselves), and the loaded filaments. They belong to the Pi: each project picks from them (or from the printers answering on the network),
     so one printer can serve several projects. The plugin reads a printer's LAN access code from Bambu Studio's
     settings on this computer, or takes a typed one. On first use it finds the first printer Bambu Studio knows.
   - **Profiles alone**, for a printer elsewhere (a friend's, the library's): slice for it, print it there.
@@ -60,9 +60,19 @@ Show a model with `pi__things__workspace__open`.
 
 - **Node**, which Pi Roam runs on. OpenSCAD comes with the plugin (its WebAssembly build); nothing else to install
   for modelling.
-- **Bambu Studio** (`/Applications/BambuStudio.app`) for slicing and opening projects, its printer profiles, and the
-  printers' access codes.
-- **ffmpeg** for the live camera view only (the printer streams H.264 over RTSPS).
+- **Bambu Studio** for slicing and opening projects, its printer profiles, and the printers' access codes. The plugin
+  looks for it where its installer puts it (`src/platform.ts`):
+
+  | | Bambu Studio | Its settings |
+  |---|---|---|
+  | macOS | `/Applications/BambuStudio.app` | `~/Library/Application Support/BambuStudio` |
+  | Windows | `C:\Program Files\Bambu Studio` | `%APPDATA%\BambuStudio` |
+  | Linux (untried) | `bambu-studio` on `PATH`, profiles in `/usr/share/bambu-studio` | `~/.config/BambuStudio` |
+
+  Elsewhere, set `PRINTING_STUDIO` (the executable), `PRINTING_PROFILES` (its `profiles/BBL` folder) and
+  `PRINTING_STUDIO_CONF` (its `BambuStudio.conf`).
+- **ffmpeg** for the live camera of an X1, H2 or H3 only (they stream H.264 over RTSPS; turn on LAN Only Liveview). An
+  A1, A1 mini, P1P or P1S sends JPEG pictures on port 6000, which the plugin reads itself.
 
 ## Model markers
 
@@ -96,6 +106,12 @@ A model's source can ask for more than one painted mesh with `echo()` lines the 
   tower where every nozzle reaches.
 - Model files live in `~/.local/share/pi-3d-printing/models/<id>/`; the printers this Pi owns are in
   `~/.local/share/pi-3d-printing/printers.json` (the first version's `printer.json` is read once).
+- What differs by operating system (where Bambu Studio and its settings are, fonts, how to open a project) is in
+  `src/platform.ts`, which recognizes the system once. On Windows OpenSCAD's WebAssembly build, made for POSIX, gets
+  its paths without the drive and with forward slashes (`vendor/openscad/run.cjs`): it reaches only the drive of the
+  folder it runs in (a model's folder in `~/.local/share/pi-3d-printing`, or an imported file's), so the temporary
+  folder (`TEMP`), the plugin and an included file must be on that drive too; otherwise rendering fails and says
+  which path it can't reach. Library folders on another drive are left out with a warning.
 - Printer status comes from the printer's local MQTT (port 8883), read only. In cloud mode the printer accepts no
   control commands from here, so printing happens in Bambu Studio.
 

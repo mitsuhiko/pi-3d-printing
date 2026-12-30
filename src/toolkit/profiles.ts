@@ -3,9 +3,9 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { PLATFORM } from "../platform.ts";
 
-export const PROFILES =
-	process.env.PRINTING_PROFILES ?? "/Applications/BambuStudio.app/Contents/Resources/profiles/BBL";
+export const PROFILES = PLATFORM.profiles;
 
 export type Profile = Record<string, unknown>;
 

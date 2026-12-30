@@ -9,7 +9,6 @@
 
 import dgram from "node:dgram";
 import { readFile, rename, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import path from "node:path";
 import {
 	arr,
@@ -22,7 +21,7 @@ import {
 	type PiRoamPrincipal,
 	str,
 } from "@earendil-works/pi-roam/v1";
-import { Camera } from "./camera.ts";
+import { Camera, type CameraSource } from "./camera.ts";
 import {
 	CameraFrame,
 	FoundPrinter,
@@ -33,6 +32,7 @@ import {
 } from "./contract.ts";
 import { MqttClient } from "./mqtt.ts";
 import { DATA_DIR, ensureDir } from "./paths.ts";
+import { PLATFORM } from "./platform.ts";
 import { printingPlugin } from "./plugin.ts";
 import { machineFor } from "./toolkit/index.ts";
 
@@ -58,7 +58,7 @@ type Saved = { host: string; serial: string; name: string; model: string; access
 const SAVED = path.join(DATA_DIR, "printers.json");
 /** Where the one printer of the plugin's first version was kept. */
 const LEGACY = path.join(DATA_DIR, "printer.json");
-const STUDIO_CONF = path.join(homedir(), "Library", "Application Support", "BambuStudio", "BambuStudio.conf");
+const STUDIO_CONF = PLATFORM.studioConf;
 
 export const OFFLINE: PrinterStatus = {
 	link: "offline",
@@ -145,6 +145,22 @@ function modelName(code: string): string {
 	return names[code] ?? code;
 }
 
+/** The model a serial number names by its first three characters, for a printer that didn't announce itself on
+ * the network while it was added; `""` unknown. Only the prefixes Bambu Lab's printers are known to carry. */
+export function modelFromSerial(serial: string): string {
+	const prefixes: Record<string, string> = {
+		"00M": "X1C",
+		"00W": "X1",
+		"03W": "X1E",
+		"01S": "P1P",
+		"01P": "P1S",
+		"030": "A1 mini",
+		"039": "A1",
+		"094": "H2D",
+	};
+	return prefixes[serial.slice(0, 3).toUpperCase()] ?? "";
+}
+
 /** One owned printer's connection: its MQTT client, its merged report, its camera. */
 class Connection {
 	readonly saved: Saved;
@@ -183,13 +199,9 @@ class Connection {
 			this.#flush = undefined;
 			if (this.#ended) return;
 			const before = this.status;
-			this.#set(statusOf(this.#raw, before));
+			this.#set(statusOf(this.#raw, before, this.saved.model));
 			if (this.status.nozzleDiameter !== before.nozzleDiameter) void this.#profile();
-			const ipcam = isObject(this.#raw.ipcam) ? this.#raw.ipcam : undefined;
-			const url = text(ipcam?.rtsp_url);
-			this.camera.set(
-				url.startsWith("rtsp") ? url.replace("://", `://bblp:${encodeURIComponent(this.#code)}@`) : "",
-			);
+			this.camera.set(cameraOf(this.#raw, this.saved.model, this.saved.host, this.#code));
 		}, 250);
 	}
 
@@ -337,7 +349,8 @@ export function servePrinters(host: FacetHost<PiRoamPrincipal>): void {
 				printers: [...connections.values()].map((c) => ({ config: c.config, status: c.status })),
 			});
 		};
-		const add = (saved: Saved) => {
+		const add = (kept: Saved) => {
+			const saved = kept.model !== "" ? kept : { ...kept, model: modelFromSerial(kept.serial) };
 			connections.get(saved.serial)?.end();
 			const c = new Connection(saved, changed);
 			connections.set(saved.serial, c);
@@ -401,7 +414,7 @@ export function servePrinters(host: FacetHost<PiRoamPrincipal>): void {
 					host,
 					serial,
 					name: found?.name ?? before?.name ?? serial,
-					model: found?.model ?? before?.model ?? "",
+					model: found?.model || before?.model || modelFromSerial(serial),
 					...(accessCode ? { accessCode } : before?.accessCode ? { accessCode: before.accessCode } : {}),
 				};
 				const c = before !== undefined && host === before.host && !accessCode ? connection(serial) : add(saved);
@@ -446,7 +459,7 @@ function text(value: unknown): string {
 }
 
 /** The status people see, from the printer's merged report. */
-function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterStatus {
+function statusOf(raw: Record<string, unknown>, before: PrinterStatus, model: string): PrinterStatus {
 	const trays: Tray[] = [];
 	const ams = isObject(raw.ams) ? raw.ams : undefined;
 	const units = Array.isArray(ams?.ams) ? (ams.ams as unknown[]) : [];
@@ -489,11 +502,32 @@ function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterS
 		light: (Array.isArray(raw.lights_report) ? (raw.lights_report as unknown[]) : []).some(
 			(one) => isObject(one) && one.node === "chamber_light" && one.mode === "on",
 		),
-		camera: text((isObject(raw.ipcam) ? raw.ipcam : {}).rtsp_url).startsWith("rtsp"),
+		camera: cameraOf(raw, model, "", "") !== undefined,
 		alerts,
 		nozzleDiameter: nozzleOf(raw),
 		updatedAt: Date.now() as PrinterStatus["updatedAt"],
 	};
+}
+
+/** The models whose camera sends JPEG frames on port 6000 (they have no RTSPS stream). */
+const JPEG_CAMERAS = new Set(["A1", "A1 mini", "P1P", "P1S"]);
+
+/** Where the printer's camera is, from its `model` and its report's `ipcam` (`undefined`: no camera to read). An A1,
+ * A1 mini, P1P or P1S streams JPEG frames on port 6000 once it reports a camera (`ipcam_dev` `1`). Any other
+ * reports an `rtsp_url`: its RTSPS stream with LAN Only Liveview on, `disable` with it off. A printer of a model
+ * unknown here that reports a camera and no `rtsp_url` at all is taken for a JPEG one. */
+function cameraOf(raw: Record<string, unknown>, model: string, host: string, code: string): CameraSource | undefined {
+	const ipcam = isObject(raw.ipcam) ? raw.ipcam : undefined;
+	if (ipcam === undefined) return undefined;
+	const hasCamera = text(ipcam.ipcam_dev) === "1";
+	if (JPEG_CAMERAS.has(model)) return hasCamera ? { kind: "jpeg", host, code } : undefined;
+	if ("rtsp_url" in ipcam) {
+		const url = text(ipcam.rtsp_url);
+		return url.startsWith("rtsp")
+			? { kind: "rtsp", url: url.replace("://", `://bblp:${encodeURIComponent(code)}@`) }
+			: undefined;
+	}
+	return hasCamera && model === "" ? { kind: "jpeg", host, code } : undefined;
 }
 
 /** The nozzle's diameter as the printer reports it (`0.4`), `""` unknown. */
