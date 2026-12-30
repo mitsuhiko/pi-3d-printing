@@ -54,7 +54,6 @@ export const messages = printingPlugin.messages({
 		codeTyped: "Access code typed in",
 		codeNone: "No access code: set one up",
 		state: (state: string) => STATES[state] ?? state,
-		progress: (percent: number, layer: number, layers: number) => `${percent}% · layer ${layer} of ${layers}`,
 		remaining: (minutes: number) =>
 			minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min left` : `${minutes} min left`,
 		nozzle: "Nozzle",
@@ -66,6 +65,26 @@ export const messages = printingPlugin.messages({
 		setUp: "Set up",
 		camera: "Camera",
 		cameraStarting: "Starting the camera…",
+		cameraFailed: "No camera picture",
+		alerts: "Error codes",
+
+		// the drawn printers
+		drawing: (name: string) => `${name}, drawn`,
+		touchscreen: "Touchscreen",
+		toolhead: "Toolhead",
+		ams: "AMS",
+		externalSpool: "External spool",
+		unknown: "Unknown",
+		degrees: (now: number, target: number) =>
+			target > 0 ? `${Math.round(now)} / ${Math.round(target)} °C` : `${Math.round(now)} °C`,
+		layer: (at: number, of: number) => `Layer ${at} of ${of}`,
+		loaded: (loaded: number, places: number) => `${loaded} of ${places} loaded`,
+		amsUnits: (count: number) => `${count} units`,
+		unnamedSpool: "Loaded",
+		lightOn: "Light on",
+		lightOff: "Light off",
+		liveViewOn: "Live view on",
+		liveViewOff: "Live view off",
 
 		// model
 		parameters: "Parameters",

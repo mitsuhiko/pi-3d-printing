@@ -38,7 +38,29 @@ printers, and see the live status of the printers this Pi owns.
 
   An Editor adds, renames, changes and removes printers. A project never changed shows every printer the Pi owns.
 
-  ![3D Printers: an H3C printing, with its progress, temperatures, the live camera and the loaded filaments](docs/screenshots/printer.png)
+  ![3D Printers with two made-up printers and a profile: a P2S drawn with its labels, its camera and filaments beside it, below it a P1S with its state and temperatures, and an A1 drawn from its profile alone](docs/screenshots/printer.png)
+
+  Every printer reads the same way: its name and whether it is online, with the buttons to refresh it, switch its
+  light and change it; its job and the time left; how it looks and what it does; its camera; what is loaded, the
+  external spool apart from the AMS; and last its profile, build volume and address. In a wide pane the drawing (or
+  the camera) stands beside the rest.
+
+  A **P2S**, **H3C**, **A1** or **A1 mini** is drawn: drag it sideways to turn it. Its labels say what the printer does
+  right now: the job, the temperatures with their targets, the light, the camera's live view, the AMS and the external
+  spool. The drawing shows it too: the spools in their filaments' colors, the light, and a plain block on the plate that
+  grows with the job (not the model that prints). A printer that is offline is a grey shadow with **Unknown** on its
+  labels; a profile alone has no values. With several AMS only one is drawn; the label counts them all. The state,
+  progress and temperatures the labels say stand nowhere else.
+
+  A printer has labels only for what it has and what its status says:
+
+  - **H3C**: the temperature is that of the nozzle in its toolhead; its other eight aren't read. An external spool is
+    drawn only when the status names one.
+  - **A1** and **A1 mini**: open, so without a chamber; the light is the one beside their camera. Their live view isn't
+    read here, so nothing is said about it. With an AMS the AMS lite stands beside them, without one the external spool
+    hangs on its holder.
+
+  Other models have no drawing: their state, progress and temperatures stand in its place.
 
 ## For agents
 
@@ -99,14 +121,19 @@ A model's source can ask for more than one painted mesh with `echo()` lines the 
 - Printer status comes from the printer's local MQTT (port 8883), read only. In cloud mode the printer accepts no
   control commands from here, so printing happens in Bambu Studio.
 
+- The drawings are SVG painted by a small isometric renderer (`src/diorama/solids.ts`), adapted from
+  [raspberry-pi5-pi-roam](https://github.com/selop/raspberry-pi5-pi-roam) (MIT, © 2026 Sergej Lopatkin).
+
 ## Repository
 
 ```text
 plugin.json            the manifest
 src/                   the plugin: server.ts, worker.ts (the agents' tools), web.tsx (the views), contract.ts
+src/diorama/           the drawn printers (drawings.ts): each one's parts in mm and where its labels float
+                       (p2s.ts, h3c.ts, a1.ts, a1-mini.ts), what they share, what is known of them, the renderer
 src/toolkit/           OpenSCAD runs, meshes, previews, Bambu Studio projects, pictures, slicing
 vendor/openscad/       OpenSCAD 2026.12.29 for Node and the Liberation fonts (see its README for licenses)
-test/                  tests of the toolkit
+test/                  tests of the toolkit, the printers, their filaments and the drawings
 docs/screenshots/      the pictures above
 ```
 

@@ -1,0 +1,424 @@
+/* The 3D Printers view (workshop-view.tsx) and the drawing in it (diorama/diorama.module.css): each printer stands on the
+ * page itself, and what belongs to it on raised pieces, a bold title over quiet values, as the drawing's labels are.
+ * Elanor's tokens only, but for the one accent. */
+
+.workshop {
+	/* What is live: the drawing's lines, a job's progress, the light. */
+	--accent: oklch(68% 0.12 82);
+	--raised: color-mix(in oklab, var(--semantic-color-background-canvas) 92%, white);
+	--raised-edge: color-mix(in oklab, var(--semantic-color-border-secondary) 60%, transparent);
+
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: var(--semantic-dimension-size-max-width-content-large);
+	margin-inline: auto;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.workshop :is(h2, h3, h4, p, ul) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A raised piece. */
+.piece {
+	box-sizing: border-box;
+	min-inline-size: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-large);
+	border: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--raised);
+	box-shadow: var(--semantic-shadow-popup);
+}
+
+.title {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.value {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.muted {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The top of the view, and of each printer: what it is, and what one can do on the right. */
+
+.head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.top {
+	align-items: center;
+}
+
+.top h2 {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.head h3 {
+	font: var(--semantic-typography-heading-app-6);
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	display: flex;
+	flex: none;
+	border: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+	border-radius: var(--semantic-dimension-radius-default);
+	background: var(--raised);
+}
+
+.actions button {
+	--button-fill-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--button-fill-active: var(--semantic-color-background-fill-ghost-neutral-active);
+
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.actions [aria-busy="true"] {
+	opacity: var(--semantic-number-opacity-disabled);
+}
+
+.actions [aria-expanded="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.actions .lamp[aria-pressed="true"] {
+	color: var(--accent);
+}
+
+.link {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+	overflow-wrap: anywhere;
+}
+
+.link::before {
+	content: "";
+	flex: none;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-border-primary);
+}
+
+.link[data-link="online"]::before {
+	background: var(--semantic-color-border-positive);
+}
+
+.link[data-link="offline"]::before {
+	background: var(--semantic-color-border-negative);
+}
+
+.link[data-link="none"]::before {
+	display: none;
+}
+
+/* A printer, from its name to its details. */
+
+.printer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+:is(.printer, .form) + .printer {
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+	padding-block-start: var(--semantic-dimension-space-gap-large);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.body:empty {
+	display: none;
+}
+
+.job {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--semantic-dimension-space-gap-medium);
+}
+
+/* A long name wraps beside what follows it, unless that leaves it too little room. */
+.job .title {
+	flex: 1 1 10rem;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.look {
+	inline-size: 100%;
+	max-inline-size: var(--semantic-dimension-size-max-width-popover);
+	margin-inline: auto;
+}
+
+/* A printer without a drawing: what the labels would say. */
+
+.readings {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.reading {
+	flex: 1 1 5.75rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.state {
+	flex: 1 0 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.progress {
+	flex: 1 0 100%;
+	block-size: var(--semantic-dimension-size-xxx-small);
+	margin-block: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	overflow: hidden;
+}
+
+.progress div {
+	block-size: 100%;
+	background: var(--accent);
+	transition: inline-size var(--semantic-transition-fade-content);
+}
+
+/* The camera: the same room with a picture and without. */
+
+.camera {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 16 / 9;
+	padding: 0;
+	overflow: hidden;
+}
+
+.camera img {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.noPicture {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	max-inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-x-large);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+/* The filaments: the AMS's places, and under a line the external spool, which is none of them. */
+
+.filaments .title {
+	margin-block-end: var(--semantic-dimension-space-padding-xx-small);
+}
+
+.slots {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.slot {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-control-gap-medium);
+	padding-block: var(--semantic-dimension-space-padding-xx-small);
+}
+
+.slots + .slot {
+	margin-block-start: var(--semantic-dimension-space-padding-x-small);
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+}
+
+.swatch {
+	flex: none;
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+	translate: 0 0.125rem;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.material {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.slot[data-empty] .swatch {
+	border-style: dashed;
+}
+
+.slot[data-empty] .material {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* What the printer complains about */
+
+.alerts {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.alerts svg {
+	flex: none;
+}
+
+:is(.alerts, .noPicture) svg {
+	color: var(--semantic-color-icon-negative);
+}
+
+.alerts :is(ul, p) {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.alerts ul,
+.details {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* Seldom needed: its profile, volume and address. */
+.details {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: var(--semantic-dimension-space-gap-medium);
+}
+
+/* Beside each other where there is room and more than one: on the left the drawing, else the camera, else what it does. */
+@container (inline-size >= 44rem) {
+	.body:has(> :nth-child(2)) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: auto 1fr;
+		align-items: start;
+		column-gap: var(--semantic-dimension-space-gap-large);
+	}
+
+	.body > * {
+		grid-column: 2;
+	}
+
+	.body > .look,
+	.body:not(:has(> .look)) > .camera,
+	.body:not(:has(> .look, > .camera)) > .readings {
+		grid-column: 1;
+		grid-row: 1 / -1;
+	}
+}
+
+/* Large text on a phone. */
+@container (inline-size < 20rem) {
+	.slots {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* The forms */
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	max-inline-size: var(--semantic-dimension-size-max-width-popover);
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+/* The browser's own select, as it finds one of some hundred profiles by typing; it looks like Elanor's input. */
+.select {
+	box-sizing: border-box;
+	inline-size: 100%;
+	block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-overflow: ellipsis;
+}
+
+.select:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	border-color: var(--semantic-color-focus-ring);
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.apart {
+	margin-inline-start: auto;
+}
+
+.found li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+}
+
+.found li + li {
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+}
+
+.found li > :first-child {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
