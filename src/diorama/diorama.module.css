@@ -1,0 +1,242 @@
+/* A drawn printer (diorama.tsx): the picture with its labels floating around it or, where there is no room for that, under
+ * it. The accent and the raised surface are the view's (workshop.module.css). */
+
+.bench {
+	--feedback: var(--semantic-transition-feedback);
+
+	position: relative;
+	inline-size: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bench {
+		--feedback: 0s;
+	}
+}
+
+/* Pi's swipe that opens a drawer leaves alone what is inside `touch-action: none`. On an inline element that says
+ * nothing to the browser itself, which scrolls the page up and down from the picture as `.scene` tells it. */
+.turns {
+	touch-action: none;
+}
+
+.scene {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	cursor: grab;
+	touch-action: pan-y;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.scene:active {
+	cursor: grabbing;
+}
+
+.scene path {
+	stroke-linejoin: round;
+}
+
+.scene text {
+	font-family: var(--semantic-font-family-ui);
+	font-weight: 600;
+}
+
+.scene[data-unknown] .printer {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.scene :is(path, text):where([color]) {
+	fill: currentColor;
+}
+
+/* One points at what is behind the glass. */
+.scene [data-part="door"],
+.scene [data-part="lid"] {
+	pointer-events: none;
+}
+
+.floor path {
+	fill: none;
+	stroke: var(--semantic-color-border-secondary);
+	stroke-width: 0.6;
+}
+
+.lead {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 1.25;
+	stroke-linecap: round;
+	pointer-events: none;
+	transition:
+		opacity var(--feedback),
+		stroke-width var(--feedback);
+}
+
+/* A soft edge under each line, to be seen on the bright chamber too. */
+.under {
+	stroke: rgb(0 0 0 / 0.15);
+	stroke-width: 3.25;
+}
+
+.scene[data-unknown] .lead:not(.under) {
+	stroke: var(--semantic-color-border-secondary);
+}
+
+.labels {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Where a label is, for the pointer too: only what is in it lifts. */
+.place {
+	position: absolute;
+	cursor: default;
+}
+
+.label {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	inline-size: max-content;
+	max-inline-size: 7.25rem;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-default) solid var(--raised-edge);
+	border-radius: var(--semantic-dimension-radius-large);
+	background: color-mix(in oklab, var(--raised) 82%, transparent);
+	backdrop-filter: blur(var(--semantic-dimension-blur-backdrop));
+	box-shadow: var(--semantic-shadow-popup);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	transition:
+		translate var(--feedback),
+		opacity var(--feedback),
+		border-color var(--feedback),
+		box-shadow var(--feedback);
+}
+
+/* As wide as its line needs, and as its longest line gets. */
+[data-part="screen"] .label {
+	min-inline-size: 6.875rem;
+	max-inline-size: none;
+}
+
+.title {
+	white-space: nowrap;
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.state {
+	display: flex;
+	flex-direction: column;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+/* A long name ends after two lines, before the label under it; the list of filaments has it whole. */
+.filament {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.bench[data-compact] .scene {
+	max-block-size: 24rem;
+}
+
+.bench[data-compact] .labels {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.bench[data-compact] .place {
+	position: static;
+}
+
+.bench[data-compact] .label {
+	inline-size: auto;
+	max-inline-size: none;
+	block-size: 100%;
+}
+
+/* Something is pointed at: everything else steps back a little, … */
+.scene:not(:active) .printer :is(path, text) {
+	transition:
+		fill var(--feedback),
+		stroke var(--feedback),
+		opacity var(--feedback);
+}
+
+/* The glass clears, so that what is behind it is seen. */
+.bench[data-over] [data-part="door"] path[opacity] {
+	opacity: 0.08;
+}
+
+.bench[data-over] .printer :is(path, text) {
+	fill: color-mix(in oklab, currentColor 62%, var(--semantic-color-background-canvas));
+}
+
+.bench[data-over] .printer path:not([stroke="none"]) {
+	stroke: color-mix(in oklab, currentColor 62%, var(--semantic-color-background-canvas));
+}
+
+.bench[data-over] .lead {
+	opacity: 0.35;
+}
+
+.bench[data-over] .label {
+	opacity: 0.8;
+}
+
+/* … and the part, its line and its label stand out. */
+:is(
+		.bench[data-over="screen"] [data-part="screen"],
+		.bench[data-over="camera"] [data-part="camera"],
+		.bench[data-over="chamber"] [data-part="chamber"],
+		.bench[data-over="toolhead"] [data-part="toolhead"],
+		.bench[data-over="plate"] [data-part="plate"],
+		.bench[data-over="ams"] [data-part="ams"],
+		.bench[data-over="external"] [data-part="external"]
+	) {
+	&.lead {
+		opacity: 1;
+	}
+
+	&.lead:not(.under) {
+		stroke-width: 2;
+	}
+
+	& :is(path, text) {
+		fill: color-mix(in oklab, currentColor 92%, white);
+	}
+
+	& path[stroke="currentColor"] {
+		stroke: color-mix(in oklab, currentColor 92%, white);
+	}
+
+	& path:not([stroke="none"], [stroke="currentColor"]) {
+		stroke: var(--accent);
+		stroke-width: 1.25;
+	}
+
+	& .label {
+		translate: 0 -2px;
+		border-color: color-mix(in oklab, var(--accent) 70%, var(--semantic-color-border-secondary));
+		box-shadow: var(--semantic-shadow-popup), var(--semantic-shadow-sticky);
+		opacity: 1;
+	}
+}
+
+/* Grey ones, half hidden behind glass and frame, take on the line's color to be seen. */
+.bench[data-over="camera"] [data-part="camera"] path,
+.bench[data-over="toolhead"] [data-part="toolhead"] path {
+	fill: color-mix(in oklab, currentColor 40%, var(--accent));
+}

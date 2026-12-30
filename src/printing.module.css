@@ -1,5 +1,5 @@
-/* The 3D Printing plugin's parts: the model (3D stage and side panel, the source tab), the workshop (printer card),
- * a pin in the transcript. Elanor's tokens where they fit. */
+/* The 3D Printing plugin's parts: the model (3D stage and side panel, the source tab), a pin in the transcript.
+ * Elanor's tokens where they fit. The 3D Printers view has its own (workshop.module.css). */
 
 .model {
 	/* The pane has a minimum height, not a definite height. A zero length
@@ -221,8 +221,7 @@
 	gap: 6px;
 }
 
-.section h3,
-.workshop h3 {
+.section h3 {
 	margin: 0;
 	font: var(--semantic-typography-ui-primary-strong, 600 14px / 20px system-ui);
 }
@@ -362,9 +361,7 @@
 
 .filaments,
 .pins,
-.notes,
-.trays,
-.found {
+.notes {
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -374,26 +371,19 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-.filaments li,
-.trays li,
-.found li {
+.filaments li {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
 
 .swatch,
-.traySwatch,
 .pinDot {
 	inline-size: 14px;
 	block-size: 14px;
 	border-radius: 50%;
 	flex: none;
 	border: 1px solid rgba(127, 127, 127, 0.5);
-}
-
-.traySwatch[data-empty="true"] {
-	border-style: dashed;
 }
 
 .grams {
@@ -490,34 +480,6 @@
 	font-family: ui-monospace, monospace;
 }
 
-/* the workshop */
-
-.workshop {
-	display: flex;
-	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-large, 16px);
-	max-inline-size: 640px;
-}
-
-.printerCard {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
-	border-radius: 10px;
-	border: 1px solid var(--semantic-color-border-default, rgba(127, 127, 127, 0.3));
-}
-
-.printerCard h3,
-.printerCard h4 {
-	margin: 0;
-}
-
-.printerCard h4 {
-	font: var(--semantic-typography-ui-secondary-strong, 600 13px / 18px system-ui);
-	margin-block-end: 4px;
-}
-
 .printerPick {
 	display: flex;
 	align-items: center;
@@ -528,88 +490,6 @@
 .printerPick select {
 	flex: 1;
 	min-inline-size: 0;
-}
-
-.workshop h2 {
-	margin: 0;
-	font: var(--semantic-typography-heading-small, 600 18px / 24px system-ui);
-}
-
-.printerHead {
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
-	gap: 12px;
-}
-
-.link[data-link="online"] {
-	color: #2e9e5b;
-}
-
-.link[data-link="offline"] {
-	color: var(--semantic-color-text-negative, #d33);
-}
-
-.job {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-.jobHead {
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-	flex-wrap: wrap;
-}
-
-.progress {
-	block-size: 8px;
-	border-radius: 4px;
-	background: rgba(127, 127, 127, 0.25);
-	overflow: hidden;
-}
-
-.progress div {
-	block-size: 100%;
-	background: #3a86ff;
-	transition: width 0.5s;
-}
-
-.temps {
-	display: flex;
-	gap: 20px;
-}
-
-.temp {
-	display: flex;
-	gap: 4px;
-	align-items: baseline;
-}
-
-.traySlot {
-	inline-size: 32px;
-	color: var(--semantic-color-text-secondary);
-}
-
-.setup {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	padding: 12px;
-	border-radius: 10px;
-	border: 1px solid var(--semantic-color-border-default, rgba(127, 127, 127, 0.3));
-}
-
-.found li {
-	justify-content: space-between;
-}
-
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	font: var(--semantic-typography-ui-secondary);
 }
 
 /* a pin in the transcript */
@@ -624,30 +504,6 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-}
-
-.camera {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-.camera img {
-	inline-size: 100%;
-	border-radius: 10px;
-	background: #111;
-	aspect-ratio: 16 / 9;
-	object-fit: cover;
-}
-
-.cameraEmpty {
-	display: grid;
-	place-items: center;
-	aspect-ratio: 16 / 9;
-	border-radius: 10px;
-	background: #1d2026;
-	color: #c9ced6;
-	font: var(--semantic-typography-ui-secondary);
 }
 
 .modelProgress {

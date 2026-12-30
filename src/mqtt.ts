@@ -57,7 +57,15 @@ export class MqttClient extends EventEmitter {
 
 	#open(): void {
 		const { host, port } = this.#options;
-		const socket = tls.connect({ host, port, rejectUnauthorized: false, timeout: 15_000 });
+		// No TLS 1.3: ha-bambulab reports that a P2S with firmware 01.02.00.00 never answers its ClientHello and hangs
+		// (not reproduced here). It caps all of Bambu's printers at 1.2, so none should need more.
+		const socket = tls.connect({
+			host,
+			port,
+			rejectUnauthorized: false,
+			maxVersion: "TLSv1.2",
+			timeout: 15_000,
+		});
 		this.#socket = socket;
 		socket.on("secureConnect", () => socket.write(this.#connectPacket()));
 		socket.on("data", (data) => this.#read(data));

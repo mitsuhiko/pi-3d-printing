@@ -122,7 +122,7 @@ export function listen(ms: number): Promise<{ host: string; serial: string; name
 				host: header("Location") || info.address,
 				serial,
 				name: header("DevName.bambu.com") || serial,
-				model: modelName(header("DevModel.bambu.com")),
+				model: modelOf(serial, header("DevModel.bambu.com")),
 			});
 		});
 		socket.bind(2021, () => setTimeout(done, ms));
@@ -141,8 +141,35 @@ function modelName(code: string): string {
 		C12: "P1S",
 		N1: "A1 mini",
 		N2S: "A1",
+		N7: "P2S",
 	};
 	return names[code] ?? code;
+}
+
+/** The model a serial number names by its first three characters (`sn_prefix` in Bambu Studio's `printers/*.json`),
+ * whatever code the printer announces; `""` unknown. */
+function modelFromSerial(serial: string): string {
+	const prefixes: Record<string, string> = {
+		"00M": "X1C",
+		"00W": "X1",
+		"03W": "X1E",
+		"01S": "P1P",
+		"01P": "P1S",
+		"22E": "P2S",
+		"030": "A1 mini",
+		"039": "A1",
+		"093": "H2S",
+		"094": "H2D",
+		"31B": "H2C",
+		"32X": "H3C",
+	};
+	return prefixes[serial.slice(0, 3).toUpperCase()] ?? "";
+}
+
+/** The model of printer `serial`: what its serial names, as a model can announce codes not known here; else the first
+ * of `known` that says one (a name or a code, announced or saved). */
+export function modelOf(serial: string, ...known: (string | undefined)[]): string {
+	return modelFromSerial(serial) || modelName(known.find((one) => one) ?? "");
 }
 
 /** One owned printer's connection: its MQTT client, its merged report, its camera. */
@@ -337,7 +364,8 @@ export function servePrinters(host: FacetHost<PiRoamPrincipal>): void {
 				printers: [...connections.values()].map((c) => ({ config: c.config, status: c.status })),
 			});
 		};
-		const add = (saved: Saved) => {
+		const add = (kept: Saved) => {
+			const saved = { ...kept, model: modelOf(kept.serial, kept.model) };
 			connections.get(saved.serial)?.end();
 			const c = new Connection(saved, changed);
 			connections.set(saved.serial, c);
@@ -401,7 +429,7 @@ export function servePrinters(host: FacetHost<PiRoamPrincipal>): void {
 					host,
 					serial,
 					name: found?.name ?? before?.name ?? serial,
-					model: found?.model ?? before?.model ?? "",
+					model: modelOf(serial, found?.model, before?.model),
 					...(accessCode ? { accessCode } : before?.accessCode ? { accessCode: before.accessCode } : {}),
 				};
 				const c = before !== undefined && host === before.host && !accessCode ? connection(serial) : add(saved);
@@ -446,7 +474,7 @@ function text(value: unknown): string {
 }
 
 /** The status people see, from the printer's merged report. */
-function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterStatus {
+export function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterStatus {
 	const trays: Tray[] = [];
 	const ams = isObject(raw.ams) ? raw.ams : undefined;
 	const units = Array.isArray(ams?.ams) ? (ams.ams as unknown[]) : [];
@@ -459,8 +487,11 @@ function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterS
 			trays.push(trayOf(tray, `${letter}${num(tray.id) + 1}`));
 		}
 	});
-	const external = raw.vt_tray;
-	if (isObject(external) && text(external.tray_type) !== "") trays.push(trayOf(external, "Ext"));
+	// The external spool: `vt_tray`, or `vir_slot` with one entry on newer printers (P2S). With several external slots
+	// it isn't known here which is which, so those stay out.
+	const virtual = Array.isArray(raw.vir_slot) && raw.vir_slot.length === 1 ? (raw.vir_slot as unknown[]) : [];
+	const external = [raw.vt_tray, ...virtual].find((one) => isObject(one) && text(one.tray_type) !== "");
+	if (isObject(external)) trays.push(trayOf(external, "Ext"));
 	const hms = Array.isArray(raw.hms) ? (raw.hms as unknown[]) : [];
 	const alerts = hms.flatMap((one) => {
 		if (!isObject(one)) return [];
@@ -484,7 +515,7 @@ function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterS
 		nozzleTarget: round(num(raw.nozzle_target_temper)),
 		bed: round(num(raw.bed_temper)),
 		bedTarget: round(num(raw.bed_target_temper)),
-		chamber: round(num(raw.chamber_temper)),
+		chamber: chamberOf(raw),
 		trays,
 		light: (Array.isArray(raw.lights_report) ? (raw.lights_report as unknown[]) : []).some(
 			(one) => isObject(one) && one.node === "chamber_light" && one.mode === "on",
@@ -494,6 +525,15 @@ function statusOf(raw: Record<string, unknown>, before: PrinterStatus): PrinterS
 		nozzleDiameter: nozzleOf(raw),
 		updatedAt: Date.now() as PrinterStatus["updatedAt"],
 	};
+}
+
+/** The chamber's temperature: `chamber_temper`, or on newer printers (P2S) `device.ctc.info.temp`, which can hold the
+ * target in its high 16 bits and the current temperature in its low ones. */
+function chamberOf(raw: Record<string, unknown>): number {
+	if (raw.chamber_temper !== undefined) return round(num(raw.chamber_temper));
+	const device = isObject(raw.device) ? raw.device : {};
+	const ctc = isObject(device.ctc) ? device.ctc : {};
+	return num((isObject(ctc.info) ? ctc.info : {}).temp) & 0xffff;
 }
 
 /** The nozzle's diameter as the printer reports it (`0.4`), `""` unknown. */
